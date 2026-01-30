@@ -1,0 +1,62 @@
+#version 400 core
+
+/**
+    \file TessControl.glsl
+
+    \brief Simple tessellation control shader.
+
+    This is a simple GLSL tessellation control shader for triangles.  It
+    is essentually a pass through shader.  It sets the inner and outer
+    tessellation levels to InnerTessVal and OuterTessVal respectively.
+
+    \param [in] color[] --- Array of vec4 color from the vertex data.
+    \param [in] position[] --- Array of vec4 positions from the vertex data.
+    \param [in] normal[] --- Array of vec3 normals from the vertex data.
+
+    \param [out] Out[] --- Array of structs holding the vertex color values.
+
+    \param [uniform] InnerTessVal --- Number of inner divisions.
+    \param [uniform] OuterTessVal --- Number of outer divisions.
+
+*/
+
+layout(vertices = 3) out;
+
+in vec4 color [];
+in vec4 position [];
+in vec3 normal [];
+
+uniform int InnerTessVal;
+uniform int OuterTessVal;
+
+out Tess
+{
+    vec4 position;
+    vec4 color;
+    vec3 normal;
+} Out[];
+
+void main()
+{
+    int InnerTess = InnerTessVal;
+    int OuterTess = OuterTessVal;
+
+    if(InnerTess < 1)
+        InnerTess = 1;
+    if(OuterTess < 1)
+        OuterTess = 1;
+
+    if(gl_InvocationID == 0)
+    {
+        gl_TessLevelInner[0] = InnerTess;
+
+        for(int i = 0; i < 3; i++)
+            gl_TessLevelOuter[i] = OuterTess;
+    }
+
+    gl_out[gl_InvocationID].gl_Position = gl_in[gl_InvocationID].gl_Position;
+
+    Out[gl_InvocationID].color = color[gl_InvocationID];
+    Out[gl_InvocationID].position = position[gl_InvocationID];
+    Out[gl_InvocationID].normal = normal[gl_InvocationID];
+}

@@ -1,0 +1,160 @@
+#include "GraphicsEngine.h"
+
+/**
+\file GraphicsEngine.cpp
+\brief Main graphics driver for the program.
+
+This class extends sf::RenderWindow.
+
+\author    Don Spickler
+\version   1.2
+\date      12/22/2017
+
+*/
+
+/**
+\brief Constructor
+
+\param title --- Title to be placed in the titlebar of the graphics window.
+\param MajorVer --- The OpenGL major version that is requested.
+\param MinorVer --- The OpenGL minor version that is requested.
+\param width --- The width (in pixels) of the graphics window.
+\param height --- The height (in pixels) of the graphics window.
+
+Creates rendering window, enables GLEW, loads the shaders, and sets some initial
+data settings.
+
+*/
+
+GraphicsEngine::GraphicsEngine(std::string title, GLint MajorVer,
+                               GLint MinorVer, int width, int height)
+    : sf::RenderWindow(sf::VideoMode(width, height), title, sf::Style::Default,
+                       sf::ContextSettings(24, 8, 4, MajorVer, MinorVer,
+                                           sf::ContextSettings::Core)) {
+  //  Load the shaders
+  GLuint program =
+      LoadShadersFromFile("PassThroughVert.glsl", "PassThroughFrag.glsl");
+
+  if (!program) {
+    std::cerr << "Could not load Shader programs." << std::endl;
+    exit(EXIT_FAILURE);
+  }
+
+  mode = GL_FILL;
+  verticalSync = true;
+  setVerticalSync(verticalSync);
+
+  // Make it the active window for OpenGL calls
+  setActive();
+
+  glClearColor(0, 0, 0, 1);
+
+  // Turn on the shader.
+  glUseProgram(program);
+}
+
+/**
+\brief Destructor
+
+Currently empty, no allocated memory to clear.
+
+*/
+
+GraphicsEngine::~GraphicsEngine() {}
+
+/**
+\brief The function responsible for drawing to the OpenGL frame buffer.
+
+This function clears the screen and calls the draw functions of the box and
+circle.
+
+*/
+
+void GraphicsEngine::display() {
+  // Clear the screen (Frame Buffer)
+  glClear(GL_COLOR_BUFFER_BIT);
+
+  // Draw the objects.
+  box.draw();
+
+  sf::RenderWindow::display();
+}
+
+/**
+\brief Changes the fill, line, and point mode being used.
+
+*/
+
+void GraphicsEngine::changeMode() {
+  if (mode == GL_FILL)
+    mode = GL_LINE;
+  else
+    mode = GL_FILL;
+
+  glPolygonMode(GL_FRONT_AND_BACK, mode);
+}
+
+/**
+\brief Saves a screenshot of the current display to a png file.
+
+*/
+
+void GraphicsEngine::screenshot() {
+  sf::Vector2u windowSize = getSize();
+  sf::Texture texture;
+  texture.create(windowSize.x, windowSize.y);
+  texture.update(*this);
+  sf::Image img = texture.copyToImage();
+  img.saveToFile(getScreenShotFilename());
+}
+
+/**
+\brief Handles the resizing events of the window.
+
+*/
+
+void GraphicsEngine::resize() { glViewport(0, 0, getSize().x, getSize().y); }
+
+/**
+\brief Sets the size of the rendering window.
+
+\param width --- the width in pixels of the new size.
+
+\param height --- the height in pixels of the new size.
+
+*/
+
+void GraphicsEngine::setSize(unsigned int width, unsigned int height) {
+  sf::RenderWindow::setSize(sf::Vector2u(width, height));
+}
+
+/**
+\brief Returns a pointer to the box object, i.e. the scene.
+
+*/
+
+Box *GraphicsEngine::getBox() { return &box; }
+
+/**
+\brief Sets the vertical synchronization to the refresh rate if parameter is
+true and sets it to maximum if false.
+
+\param vs --- boolean for setting the framerate.
+*/
+void GraphicsEngine::setVerticalSync(bool vs) {
+  if (vs) {
+    setVerticalSyncEnabled(true);
+    setFramerateLimit(60);
+  } else {
+    setVerticalSyncEnabled(false);
+    setFramerateLimit(0);
+  }
+}
+
+/**
+\brief Toggles the vertical synchronization.
+*/
+void GraphicsEngine::toggleVerticalSync() {
+  verticalSync = !verticalSync;
+  setVerticalSync(verticalSync);
+}
